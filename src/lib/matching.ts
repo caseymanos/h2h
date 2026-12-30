@@ -1,6 +1,6 @@
 import type { AthleteResult, Matchup, HeadToHeadRecord, ScrapedResult } from './types';
 
-const RELAY_PATTERNS = /relay|medley|4x/i;
+const RELAY_PATTERNS = /relay|medley|4\s*[x×]/i;
 
 /** Race codes that indicate non-final rounds */
 const NON_FINAL_PREFIXES = ['H', 'SF', 'PR', 'Q'];
@@ -17,7 +17,7 @@ function isRelay(discipline: string): boolean {
 }
 
 export function filterResults(results: AthleteResult[]): AthleteResult[] {
-  return results.filter((r) => isFinal(r.race) && !isRelay(r.discipline));
+  return results.filter((r) => Number.isInteger(r.place) && r.place > 0 && r.place < 999 && isFinal(r.race) && !isRelay(r.discipline));
 }
 
 const RACE_LOCATIONS: Record<string, { city: string; country: string }> = {
@@ -111,7 +111,7 @@ type RaceKey = string;
 function makeKey(r: AthleteResult): RaceKey {
   // Use competitionId + discipline + date for reliable matching
   const dateStr = r.date.split('T')[0];
-  return `${r.competitionId}|${r.discipline}|${dateStr}`;
+  return `${r.race?.trim().toUpperCase() || "F"}|${r.competitionId}|${r.discipline}|${dateStr}`;
 }
 
 export function buildHeadToHead(
@@ -138,8 +138,9 @@ export function buildHeadToHead(
     const b = indexB.get(key);
     if (!b) continue;
 
-    const placeA = a.place || 999;
-    const placeB = b.place || 999;
+    indexB.delete(key);
+    const placeA = a.place;
+    const placeB = b.place;
 
     let winner: 'a' | 'b' | 'tie';
     if (placeA < placeB) {
@@ -156,7 +157,10 @@ export function buildHeadToHead(
     disciplineSet.add(a.discipline);
 
     matchups.push({
+      competitionId: a.competitionId,
       date: a.date,
+      dateFrom: a.dateFrom,
+      source: a.source,
       discipline: a.discipline,
       competition: a.competition,
       venue: a.location?.city || '',

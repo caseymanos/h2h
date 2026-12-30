@@ -18,3 +18,14 @@ test('a different meet, event, date or a heat cannot count as the same final', (
     assert.equal(buildHeadToHead([a], [{ ...b, ...diff }]).total, 0);
   }
 });
+
+test('duplicate, non-finisher, relay and split-final records cannot inflate wins', () => {
+  assert.equal(buildHeadToHead([a, a], [b, b]).total, 1);
+  for (const place of [null, undefined, 0, -1, 999, 1.5]) {
+    assert.equal(buildHeadToHead([a], [{ ...b, place }]).total, 0);
+  }
+  assert.equal(buildHeadToHead([{ ...a, race: 'F1' }], [{ ...b, race: 'F2' }]).total, 0);
+  for (const discipline of ['4 × 400 Metres', '4x100', 'Medley Relay']) {
+    assert.equal(buildHeadToHead([{ ...a, discipline }], [{ ...b, discipline }]).total, 0);
+  }
+});

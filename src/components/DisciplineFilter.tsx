@@ -7,11 +7,12 @@ interface Props {
 }
 
 export function DisciplineFilter({ disciplines, selected, onSelect }: Props) {
-  if (disciplines.length <= 1) return null;
+  if (disciplines.length <= 1 && !selected) return null;
 
   return (
     <div className="flex flex-wrap gap-2 animate-fade-in">
       <button
+        aria-pressed={selected === null}
         onClick={() => onSelect(null)}
         className={cn(
           'badge transition-colors cursor-pointer',
@@ -25,6 +26,7 @@ export function DisciplineFilter({ disciplines, selected, onSelect }: Props) {
       {disciplines.map((d) => (
         <button
           key={d}
+          aria-pressed={selected === d}
           onClick={() => onSelect(d === selected ? null : d)}
           className={cn(
             'badge transition-colors cursor-pointer',

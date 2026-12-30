@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import type { SelectedAthlete, HeadToHeadRecord } from '@/lib/types';
 import { AthleteCard } from './AthleteCard';
 
@@ -19,17 +18,17 @@ export function RecordSummary({ athleteA, athleteB, record }: Props) {
       <div className="flex items-center justify-between mb-6">
         <AthleteCard athlete={athleteA} wins={record.winsA} color="a" />
 
-        <div className="text-center px-4">
-          <p className="text-sm text-text-muted mb-1">Head-to-Head</p>
+        <div className="text-center px-2 sm:px-4 shrink-0">
+          <p className="text-sm text-text-secondary mb-1">Head-to-Head</p>
           <p className="text-2xl font-bold font-mono tabular-nums">
             {record.winsA} – {record.winsB}
           </p>
           {record.ties > 0 && (
-            <p className="text-xs text-text-muted mt-1">
+            <p className="text-xs text-text-secondary mt-1">
               {record.ties} {record.ties === 1 ? 'tie' : 'ties'}
             </p>
           )}
-          <p className="text-xs text-text-muted mt-1">
+          <p className="text-xs text-text-secondary mt-1">
             {record.total} {record.total === 1 ? 'race' : 'races'}
           </p>
         </div>
@@ -38,26 +37,20 @@ export function RecordSummary({ athleteA, athleteB, record }: Props) {
       </div>
 
       {/* Tug-of-war bar */}
-      <div className="h-3 rounded-full overflow-hidden flex bg-bg-tertiary">
-        <motion.div
+      <div className="h-3 rounded-full overflow-hidden flex bg-bg-tertiary motion-safe:[&>div]:transition-[width]">
+        <div
           className="bg-athlete-a rounded-l-full"
-          initial={{ width: 0 }}
-          animate={{ width: `${pctA}%` }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
+          style={{ width: `${pctA}%` }}
         />
         {pctTie > 0 && (
-          <motion.div
+          <div
             className="bg-text-muted/40"
-            initial={{ width: 0 }}
-            animate={{ width: `${pctTie}%` }}
-            transition={{ duration: 0.6, ease: 'easeOut', delay: 0.1 }}
+            style={{ width: `${pctTie}%` }}
           />
         )}
-        <motion.div
+        <div
           className="bg-athlete-b rounded-r-full"
-          initial={{ width: 0 }}
-          animate={{ width: `${pctB}%` }}
-          transition={{ duration: 0.6, ease: 'easeOut', delay: 0.2 }}
+          style={{ width: `${pctB}%` }}
         />
       </div>
     </div>

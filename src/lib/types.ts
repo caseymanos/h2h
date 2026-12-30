@@ -20,6 +20,8 @@ export interface AthleteResult {
   competition: string;
   competitionId: number;
   date: string;
+  dateFrom?: string;
+  source?: string;
   discipline: string;
   disciplineCode: string;
   eventId: number;
@@ -43,7 +45,10 @@ export interface SelectedAthlete {
 }
 
 export interface Matchup {
+  competitionId: number;
   date: string;
+  dateFrom?: string;
+  source?: string;
   discipline: string;
   competition: string;
   venue: string;

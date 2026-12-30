@@ -1,36 +1,22 @@
 import { useMemo } from 'react';
-import type { AthleteResult, HeadToHeadRecord } from '@/lib/types';
+import type { AthleteResult } from '@/lib/types';
 import { buildHeadToHead } from '@/lib/matching';
 
 export function useHeadToHead(
   resultsA: AthleteResult[] | undefined,
   resultsB: AthleteResult[] | undefined,
-  disciplineFilter: string | null
-): HeadToHeadRecord | null {
+  event: string | null,
+  year: string | null
+) {
   return useMemo(() => {
     if (!resultsA || !resultsB) return null;
-
-    const record = buildHeadToHead(resultsA, resultsB);
-
-    if (!disciplineFilter) return record;
-
-    const filtered = record.matchups.filter((m) => m.discipline === disciplineFilter);
-    let winsA = 0;
-    let winsB = 0;
-    let ties = 0;
-    for (const m of filtered) {
-      if (m.winner === 'a') winsA++;
-      else if (m.winner === 'b') winsB++;
-      else ties++;
-    }
-
-    return {
-      ...record,
-      winsA,
-      winsB,
-      ties,
-      total: filtered.length,
-      matchups: filtered,
-    };
-  }, [resultsA, resultsB, disciplineFilter]);
+    const all = buildHeadToHead(resultsA, resultsB).matchups;
+    const years = Array.from(new Set(all.map(m => m.date.slice(0, 4))));
+    const byYear = all.filter(m => !year || m.date.startsWith(year));
+    const disciplines = Array.from(new Set(byYear.map(m => m.discipline))).sort();
+    const matchups = byYear.filter(m => !event || m.discipline === event);
+    const winsA = matchups.filter(m => m.winner === 'a').length;
+    const winsB = matchups.filter(m => m.winner === 'b').length;
+    return { years, disciplines, matchups, total: matchups.length, winsA, winsB, ties: matchups.length - winsA - winsB };
+  }, [resultsA, resultsB, event, year]);
 }

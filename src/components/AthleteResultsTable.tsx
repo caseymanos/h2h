@@ -1,5 +1,5 @@
+import { Competition, formatDate } from './Competition';
 import { useMemo } from 'react';
-import { motion } from 'framer-motion';
 import { filterResults } from '@/lib/matching';
 import type { AthleteResult } from '@/lib/types';
 
@@ -7,11 +7,6 @@ interface Props {
   results: AthleteResult[];
   disciplineFilter: string | null;
   athleteName: string;
-}
-
-function formatDate(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 function placeLabel(place: number) {
@@ -31,11 +26,11 @@ export function AthleteResultsTable({ results, disciplineFilter, athleteName }: 
 
   const disciplines = useMemo(() => {
     const set = new Set<string>();
-    for (const r of filterResults(results)) {
+    for (const r of filtered) {
       set.add(r.discipline);
     }
     return Array.from(set).sort();
-  }, [results]);
+  }, [filtered]);
 
   if (filtered.length === 0) {
     return (
@@ -58,7 +53,7 @@ export function AthleteResultsTable({ results, disciplineFilter, athleteName }: 
 
       {/* Results table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="races individual w-full text-sm">
           <thead>
             <tr className="border-b border-border text-text-muted text-left">
               <th className="py-3 px-3 font-medium">Date</th>
@@ -70,32 +65,29 @@ export function AthleteResultsTable({ results, disciplineFilter, athleteName }: 
             </tr>
           </thead>
           <tbody>
-            {filtered.map((r, i) => (
-              <motion.tr
-                key={`${r.date}-${r.discipline}-${r.competition}`}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.15, delay: i * 0.02 }}
+            {filtered.map((r) => (
+              <tr
+                key={`${r.competitionId}-${r.date}-${r.discipline}-${r.competition}`}
                 className="border-b border-border/50 hover:bg-bg-tertiary/50 transition-colors"
               >
                 <td className="py-3 px-3 whitespace-nowrap text-text-secondary">
-                  {formatDate(r.date)}
+                  {formatDate(r.date, r.dateFrom)}
                 </td>
-                <td className="py-3 px-3">{r.competition}</td>
+                <td className="py-3 px-3"><Competition result={r} /></td>
                 <td className="py-3 px-3 whitespace-nowrap font-medium">{r.discipline}</td>
                 <td className="py-3 px-3 text-right font-mono tabular-nums">
-                  {placeLabel(r.place)}
+                  <span className="sm:hidden mr-2 text-xs font-sans text-text-secondary">Place</span>{placeLabel(r.place)}
                 </td>
                 <td className="py-3 px-3 text-right font-mono tabular-nums font-medium">
-                  {r.mark}
+                  <span className="sm:hidden mr-2 text-xs font-sans text-text-secondary">Mark</span>{r.mark}
                 </td>
                 <td className="py-3 px-3 text-text-secondary whitespace-nowrap">
                   {r.location?.city || ''}
                   {r.location?.city && r.location?.country ? ', ' : ''}
                   {r.location?.country || ''}
-                  {r.location?.indoor ? ' (I)' : ''}
+                  {r.location?.indoor ? ' Indoor' : !r.location?.city && !r.location?.country ? '—' : ''}
                 </td>
-              </motion.tr>
+              </tr>
             ))}
           </tbody>
         </table>

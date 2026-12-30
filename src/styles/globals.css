@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../../tailwind.config.js";
 
 @layer base {
   * {
@@ -28,6 +27,8 @@
     @apply bg-border-hover;
   }
 
+  button, select, summary { cursor: pointer; }
+
   :focus-visible {
     @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-bg-primary;
   }
@@ -42,18 +43,18 @@
     @apply transition-all duration-200 hover:bg-bg-tertiary hover:border-border-hover;
   }
 
-  .btn {
+  .btn, .btn-ghost, .btn-primary {
     @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors;
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2;
     @apply disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply btn bg-accent text-white hover:bg-accent-hover;
+    @apply bg-accent text-white hover:bg-accent-hover;
   }
 
   .btn-ghost {
-    @apply btn bg-transparent text-text-secondary hover:bg-bg-tertiary hover:text-text-primary;
+    @apply bg-transparent text-text-secondary hover:bg-bg-tertiary hover:text-text-primary;
   }
 
   .input {
@@ -63,7 +64,7 @@
   }
 
   .badge {
-    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center rounded-full px-3 py-1.5 text-xs font-medium;
   }
 
   .skeleton {
@@ -79,4 +80,41 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Keep both finishers visible without a horizontal scroll on narrow screens. */
+@media (width < 40rem) {
+  .races, .races tbody { display: block; }
+  .races thead { @apply sr-only; }
+  .races tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.875rem;
+  }
+  .races td {
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .races td:first-child {
+    grid-area: 1 / 1 / 2 / 2;
+    font-size: 0.8rem;
+  }
+  .pairs td:nth-child(2), .individual td:nth-child(3) {
+    grid-area: 1 / 2 / 2 / 3;
+    text-align: right;
+  }
+  .pairs td:nth-child(3), .individual td:nth-child(2) {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-bottom: 0.25rem;
+  }
+  .pairs td:nth-child(4) > span:first-child, .pairs td:nth-child(5) > span:first-child {
+    display: block;
+    color: var(--color-neutral-400);
+  }
+  .pairs td:nth-child(5), .individual td:nth-child(5) { text-align: right; }
+  .pairs td:last-child { @apply sr-only; }
+  .individual td:last-child { grid-column: 1 / -1; }
 }

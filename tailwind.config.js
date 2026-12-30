@@ -13,7 +13,7 @@ export default {
         text: {
           primary: '#fafafa',
           secondary: '#a3a3a3',
-          muted: '#737373',
+          muted: '#979797',
         },
         border: {
           DEFAULT: '#2e2e2e',
@@ -24,8 +24,8 @@ export default {
           hover: '#2563eb',
         },
         athlete: {
-          a: '#3b82f6',
-          b: '#a855f7',
+          a: '#65a6ff',
+          b: '#c084fc',
         },
         positive: '#22c55e',
         warning: '#f59e0b',

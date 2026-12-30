@@ -43,18 +43,18 @@ export function AthleteSearch({ label, selected, onSelect, onClear, color }: Pro
 
   if (selected) {
     return (
-      <div className={cn('card flex items-center justify-between', borderColor)}>
-        <div>
+      <div className={cn('card flex items-center justify-between p-2 sm:p-4 gap-1', borderColor)}>
+        <div className="min-w-0">
           <p className="text-xs text-text-muted uppercase tracking-wider mb-1">{label}</p>
-          <p className="text-lg font-semibold">
+          <p className="text-sm break-words sm:text-lg font-semibold">
             {selected.firstname} {selected.lastname}
           </p>
           <p className="text-sm text-text-secondary">{selected.country}</p>
         </div>
         <button
           onClick={onClear}
-          className="btn-ghost p-2 rounded-full"
-          aria-label="Clear selection"
+          className="btn-ghost p-1.5 sm:p-2 rounded-full"
+          aria-label={`Clear ${label}`}
         >
           <X className="w-4 h-4" />
         </button>
@@ -68,7 +68,12 @@ export function AthleteSearch({ label, selected, onSelect, onClear, color }: Pro
       <div className={cn('relative', open && results.length > 0 && 'z-20')}>
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
         <input
-          type="text"
+          type="search"
+          aria-label={label}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setOpen(false);
+            if (e.key === 'Enter' && open && settled && results[0]) handleSelect(results[0]);
+          }}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);

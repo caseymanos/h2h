@@ -1,8 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
-import { archiveMode } from '@/lib/archive';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
+import { archiveAthlete, archiveMode } from '@/lib/archive';
+import { readSelection, selectionHash, type Selection } from '@/lib/share';
+import { filterResults } from '@/lib/matching';
 import { AthleteSearch } from '@/components/AthleteSearch';
 import { RecordSummary } from '@/components/RecordSummary';
+import { Coverage } from '@/components/Competition';
 import { DisciplineFilter } from '@/components/DisciplineFilter';
 import { MatchupTable } from '@/components/MatchupTable';
 import { MissingRaceButton } from '@/components/MissingRaceButton';
@@ -12,147 +16,107 @@ import { useAthleteResults } from '@/hooks/useAthleteResults';
 import { useHeadToHead } from '@/hooks/useHeadToHead';
 import type { SelectedAthlete } from '@/lib/types';
 
-function parseHash(): { a: number | null; b: number | null; d: string | null } {
-  const hash = window.location.hash.slice(1);
-  const params = new URLSearchParams(hash);
-  const a = params.get('a');
-  const b = params.get('b');
-  const d = params.get('d');
+function usePerson(id: number | null, live: SelectedAthlete | null) {
+  const query = useQuery({
+    queryKey: ['person', id],
+    queryFn: () => archiveAthlete(id!),
+    enabled: archiveMode && id !== null,
+    staleTime: Infinity,
+  });
   return {
-    a: a ? parseInt(a, 10) : null,
-    b: b ? parseInt(b, 10) : null,
-    d: d || null,
+    athlete: archiveMode ? query.data ?? null : live,
+    loading: query.isLoading,
+    invalid: archiveMode && !!id && (query.isError || query.data === null),
   };
 }
 
 export default function App() {
-  const [athleteA, setAthleteA] = useState<SelectedAthlete | null>(null);
-  const [athleteB, setAthleteB] = useState<SelectedAthlete | null>(null);
-  const [disciplineFilter, setDisciplineFilter] = useState<string | null>(null);
-
-  // Sync state to hash
-  const updateHash = useCallback(() => {
-    const parts: string[] = [];
-    if (athleteA) parts.push(`a=${athleteA.id}`);
-    if (athleteB) parts.push(`b=${athleteB.id}`);
-    if (disciplineFilter) parts.push(`d=${encodeURIComponent(disciplineFilter)}`);
-    window.location.hash = parts.length > 0 ? parts.join('&') : '';
-  }, [athleteA, athleteB, disciplineFilter]);
-
+  const [selection, setSelection] = useState(() => readSelection(window.location.hash));
+  const [live, setLive] = useState<{ a: SelectedAthlete | null; b: SelectedAthlete | null }>({ a: null, b: null });
   useEffect(() => {
-    updateHash();
-  }, [updateHash]);
-
-  // Load from hash on mount (athlete names from search results will show IDs only — enhancement later)
-  useEffect(() => {
-    const { d } = parseHash();
-    if (d) setDisciplineFilter(d);
+    function restore() { setSelection(readSelection(window.location.hash)); }
+    window.addEventListener('hashchange', restore);
+    return () => window.removeEventListener('hashchange', restore);
   }, []);
 
+  function update(changes: Partial<Selection>) {
+    const next = { ...selection, ...changes };
+    setSelection(next);
+    window.location.hash = selectionHash(next);
+  }
+
+  function select(side: 'a' | 'b', person: SelectedAthlete | null) {
+    if (!archiveMode) setLive({ ...live, [side]: person });
+    update({ [side]: person?.id ?? null, d: null, year: null });
+  }
+
+  const a = usePerson(selection.a, live.a);
+  const b = usePerson(selection.b, live.b);
+  const athleteA = a.athlete;
+  const athleteB = b.athlete;
+  const single = athleteA ?? athleteB;
+  const both = !!athleteA && !!athleteB;
+  const same = both && athleteA.id === athleteB.id;
   const resultsA = useAthleteResults(athleteA);
   const resultsB = useAthleteResults(athleteB);
-  const record = useHeadToHead(resultsA.data, resultsB.data, disciplineFilter);
-
-  const isLoading = resultsA.isLoading || resultsB.isLoading;
-  const bothSelected = athleteA !== null && athleteB !== null;
-  const singleAthlete = athleteA && !athleteB;
-  const singleAthleteData = singleAthlete ? resultsA : null;
+  const loading = a.loading || b.loading || resultsA.isLoading || resultsB.isLoading;
+  const failed = resultsA.error || resultsB.error || a.invalid || b.invalid;
+  const record = useHeadToHead(resultsA.data, resultsB.data, selection.d, selection.year);
+  const singleResults = both ? [] : filterResults(resultsA.data ?? resultsB.data ?? []);
+  const years = both ? record?.years ?? [] :
+    Array.from(new Set(singleResults.map(r => r.date.slice(0, 4)))).sort().reverse();
+  const filtered = singleResults.filter(r => !selection.year || r.date.startsWith(selection.year));
+  const disciplines = both ? record?.disciplines ?? [] : Array.from(new Set(filtered.map(r => r.discipline))).sort();
+  const ready = !loading && !failed && !same;
 
   return (
     <div className="min-h-screen">
-      {/* Header */}
       <header className="border-b border-border bg-bg-secondary/50 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 py-4">
+        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
           <h1 className="text-xl font-bold tracking-tight">
-            H2H <span className="text-text-muted font-normal">Athletics</span>
+            <a href={import.meta.env.BASE_URL}>H2H <span className="text-text-secondary font-normal">Athletics</span></a>
           </h1>
+          {(single || failed) && <a href={import.meta.env.BASE_URL} className="text-sm text-text-secondary hover:underline">Start over</a>}
         </div>
       </header>
-
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-6">
-        {archiveMode && (
-          <p className="text-sm text-text-secondary">
-            Historical results through July 2023 · Selected performances only. Totals cover shared races in the{' '}
-            <a className="underline" href="https://github.com/thomascamminady/world-athletics-database">archive</a>.
-          </p>
-        )}
-        {(resultsA.error || resultsB.error) && <p role="alert">Could not load results. Please retry.</p>}
-        {/* Search panels */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <AthleteSearch
-            label="Athlete A"
-            selected={athleteA}
-            onSelect={setAthleteA}
-            onClear={() => {
-              setAthleteA(null);
-              setDisciplineFilter(null);
-            }}
-            color="a"
-          />
-          <AthleteSearch
-            label="Athlete B"
-            selected={athleteB}
-            onSelect={setAthleteB}
-            onClear={() => {
-              setAthleteB(null);
-              setDisciplineFilter(null);
-            }}
-            color="b"
-          />
+      <main className="max-w-5xl mx-auto px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        {archiveMode && <Coverage />}
+        <div className={both ? 'grid grid-cols-2 gap-2 sm:gap-4' : 'grid md:grid-cols-2 gap-4'}>
+          <AthleteSearch label="Athlete A" selected={athleteA} color="a"
+            onSelect={person => select('a', person)} onClear={() => select('a', null)} />
+          <AthleteSearch label="Athlete B" selected={athleteB} color="b"
+            onSelect={person => select('b', person)} onClear={() => select('b', null)} />
         </div>
-
-        {/* Loading state */}
-        {(bothSelected || singleAthlete) && isLoading && (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-6 h-6 animate-spin text-text-muted" />
-            <span className="ml-2 text-text-secondary">Loading results...</span>
-          </div>
-        )}
-
-        {bothSelected && athleteA.id === athleteB.id && <p role="status">Select two different athletes.</p>}
-        {bothSelected && athleteA.id !== athleteB.id && record && !isLoading && (
+        {failed && <p role="alert">Could not load this selection. Check the link or start over.</p>}
+        {loading && <div role="status" className="flex items-center justify-center py-12 gap-2 text-text-secondary">
+          <Loader2 className="w-5 h-5 animate-spin" /> Loading results…
+        </div>}
+        {same && <p role="status">Select two different athletes.</p>}
+        {ready && !single && <EmptyState />}
+        {ready && single && (
           <div className="space-y-6 animate-slide-in">
-            <RecordSummary athleteA={athleteA!} athleteB={athleteB!} record={record} />
-
-            <DisciplineFilter
-              disciplines={record.disciplines.length > 0 ? record.disciplines : []}
-              selected={disciplineFilter}
-              onSelect={setDisciplineFilter}
-            />
-
-            <MatchupTable
-              matchups={record.matchups}
-              athleteA={athleteA!}
-              athleteB={athleteB!}
-            />
-
-            {!archiveMode && <MissingRaceButton athleteA={athleteA!} athleteB={athleteB!} />}
+            {both && record && <RecordSummary athleteA={athleteA} athleteB={athleteB} record={record} />}
+            <div className="flex gap-4 flex-wrap items-center">
+              {(years.length > 0 || selection.year) && (
+                <select className="input w-auto" aria-label="Year" value={selection.year ?? ''}
+                  onChange={e => update({ year: e.target.value || null, d: null })}>
+                  <option value="">All years</option>
+                  {selection.year && !years.includes(selection.year) && <option>{selection.year}</option>}
+                  {years.map(year => <option key={year}>{year}</option>)}
+                </select>
+              )}
+              <DisciplineFilter disciplines={disciplines} selected={selection.d} onSelect={d => update({ d })} />
+            </div>
+            {both && record && (
+              <>
+                <MatchupTable matchups={record.matchups} athleteA={athleteA} athleteB={athleteB} />
+                {!archiveMode && <MissingRaceButton athleteA={athleteA} athleteB={athleteB} />}
+              </>
+            )}
+            {!both && <AthleteResultsTable results={filtered} disciplineFilter={selection.d}
+              athleteName={single.firstname + ' ' + single.lastname} />}
           </div>
         )}
-
-        {/* Single athlete results */}
-        {singleAthlete && singleAthleteData?.data && !isLoading && (
-          <div className="space-y-6 animate-slide-in">
-            <DisciplineFilter
-              disciplines={singleAthleteData.data
-                .reduce((acc: string[], r) => {
-                  if (!acc.includes(r.discipline)) acc.push(r.discipline);
-                  return acc;
-                }, [])
-                .sort()}
-              selected={disciplineFilter}
-              onSelect={setDisciplineFilter}
-            />
-            <AthleteResultsTable
-              results={singleAthleteData.data}
-              disciplineFilter={disciplineFilter}
-              athleteName={`${athleteA!.firstname} ${athleteA!.lastname}`}
-            />
-          </div>
-        )}
-
-        {/* Empty state */}
-        {!bothSelected && !singleAthlete && <EmptyState />}
       </main>
     </div>
   );

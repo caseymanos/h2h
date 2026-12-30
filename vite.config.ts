@@ -7,7 +7,7 @@ export default defineConfig({
   base: '/h2h/',
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   server: {

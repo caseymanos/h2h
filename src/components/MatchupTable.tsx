@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { Competition, formatDate } from './Competition';
 import { cn } from '@/lib/utils';
 import type { Matchup, SelectedAthlete } from '@/lib/types';
 
@@ -6,11 +6,6 @@ interface Props {
   matchups: Matchup[];
   athleteA: SelectedAthlete;
   athleteB: SelectedAthlete;
-}
-
-function formatDate(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 function placeLabel(place: number) {
@@ -29,7 +24,7 @@ export function MatchupTable({ matchups, athleteA, athleteB }: Props) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="races pairs w-full text-sm">
         <thead>
           <tr className="border-b border-border text-text-muted text-left">
             <th className="py-3 px-3 font-medium">Date</th>
@@ -45,12 +40,9 @@ export function MatchupTable({ matchups, athleteA, athleteB }: Props) {
           </tr>
         </thead>
         <tbody>
-          {matchups.map((m, i) => (
-            <motion.tr
-              key={`${m.date}-${m.discipline}-${m.competition}`}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.15, delay: i * 0.02 }}
+          {matchups.map((m) => (
+            <tr
+              key={`${m.competitionId}-${m.date}-${m.discipline}-${m.competition}`}
               className={cn(
                 'border-b border-border/50 hover:bg-bg-tertiary/50 transition-colors',
                 m.winner === 'a' && 'bg-athlete-a/5',
@@ -58,11 +50,12 @@ export function MatchupTable({ matchups, athleteA, athleteB }: Props) {
               )}
             >
               <td className="py-3 px-3 whitespace-nowrap text-text-secondary">
-                {formatDate(m.date)}
+                {formatDate(m.date, m.dateFrom)}
               </td>
               <td className="py-3 px-3 whitespace-nowrap font-medium">{m.discipline}</td>
               <td className="py-3 px-3">
-                <span>{m.competition}</span>
+                <Competition result={m} />
+                {m.indoor && !m.venue && !m.competition.includes("Indoor") && <span className="text-text-secondary"> · Indoor</span>}
                 {m.venue && (
                   <span className="text-text-muted ml-1">
                     · {m.venue}
@@ -71,7 +64,8 @@ export function MatchupTable({ matchups, athleteA, athleteB }: Props) {
                 )}
               </td>
               <td className="py-3 px-3 text-right font-mono tabular-nums">
-                <span className={cn(m.winner === 'a' && 'text-athlete-a font-semibold')}>
+                <span className="sm:hidden mr-2 text-xs font-sans">{athleteA.lastname}</span>
+                <span className={cn(m.winner === 'a'  && 'text-athlete-a font-semibold')}>
                   {m.athleteA.mark}
                 </span>
                 <span className="text-text-muted ml-1 text-xs">
@@ -79,7 +73,8 @@ export function MatchupTable({ matchups, athleteA, athleteB }: Props) {
                 </span>
               </td>
               <td className="py-3 px-3 text-right font-mono tabular-nums">
-                <span className={cn(m.winner === 'b' && 'text-athlete-b font-semibold')}>
+                <span className="sm:hidden mr-2 text-xs font-sans">{athleteB.lastname}</span>
+                <span className={cn(m.winner === 'b'  && 'text-athlete-b font-semibold')}>
                   {m.athleteB.mark}
                 </span>
                 <span className="text-text-muted ml-1 text-xs">
@@ -95,7 +90,7 @@ export function MatchupTable({ matchups, athleteA, athleteB }: Props) {
                 )}
                 {m.winner === 'tie' && <span className="text-text-muted">Tie</span>}
               </td>
-            </motion.tr>
+            </tr>
           ))}
         </tbody>
       </table>

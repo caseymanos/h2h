@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConvexProvider, ConvexReactClient } from 'convex/react';
+import { archiveMode } from './lib/archive';
 import App from './App';
 import './styles/globals.css';
 
@@ -15,7 +16,7 @@ const queryClient = new QueryClient({
 });
 
 const convexUrl = import.meta.env.VITE_CONVEX_URL;
-const convex = convexUrl ? new ConvexReactClient(convexUrl) : null;
+const convex = !archiveMode && convexUrl ? new ConvexReactClient(convexUrl) : null;
 
 function Providers({ children }: { children: React.ReactNode }) {
   if (convex) {
