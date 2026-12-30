@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { archiveMode } from '@/lib/archive';
 import { Loader2 } from 'lucide-react';
 import { AthleteSearch } from '@/components/AthleteSearch';
 import { RecordSummary } from '@/components/RecordSummary';
@@ -69,6 +70,13 @@ export default function App() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+        {archiveMode && (
+          <p className="text-sm text-text-secondary">
+            Historical results through July 2023 · Selected performances only. Totals cover shared races in the{' '}
+            <a className="underline" href="https://github.com/thomascamminady/world-athletics-database">archive</a>.
+          </p>
+        )}
+        {(resultsA.error || resultsB.error) && <p role="alert">Could not load results. Please retry.</p>}
         {/* Search panels */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <AthleteSearch
@@ -101,8 +109,8 @@ export default function App() {
           </div>
         )}
 
-        {/* H2H Results (both athletes selected) */}
-        {bothSelected && record && !isLoading && (
+        {bothSelected && athleteA.id === athleteB.id && <p role="status">Select two different athletes.</p>}
+        {bothSelected && athleteA.id !== athleteB.id && record && !isLoading && (
           <div className="space-y-6 animate-slide-in">
             <RecordSummary athleteA={athleteA!} athleteB={athleteB!} record={record} />
 
@@ -118,7 +126,7 @@ export default function App() {
               athleteB={athleteB!}
             />
 
-            <MissingRaceButton athleteA={athleteA!} athleteB={athleteB!} />
+            {!archiveMode && <MissingRaceButton athleteA={athleteA!} athleteB={athleteB!} />}
           </div>
         )}
 

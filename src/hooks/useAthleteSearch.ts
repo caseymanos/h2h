@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
+import { searchArchive, archiveMode } from '@/lib/archive';
 import { searchAthletes } from '@/lib/api';
 
 export function useAthleteSearch() {
@@ -11,12 +12,12 @@ export function useAthleteSearch() {
     return () => clearTimeout(timer);
   }, [query]);
 
-  const { data: results = [], isLoading } = useQuery({
+  const { data: results = [], isLoading, isError } = useQuery({
     queryKey: ['athlete-search', debouncedQuery],
-    queryFn: () => searchAthletes(debouncedQuery),
+    queryFn: () => archiveMode ? searchArchive(debouncedQuery) : searchAthletes(debouncedQuery),
     enabled: debouncedQuery.length >= 2,
     staleTime: 5 * 60 * 1000,
   });
 
-  return { query, setQuery, results, isLoading };
+  return { query, setQuery, results, isLoading, isError, settled: query === debouncedQuery };
 }

@@ -6,7 +6,20 @@ import { mergeResults } from '@/lib/matching';
 import { api } from '@/lib/convexApi';
 import type { AthleteResult, SelectedAthlete } from '@/lib/types';
 
-export function useAthleteResults(athlete: SelectedAthlete | null) {
+import { archiveMode, archiveResults } from '@/lib/archive';
+
+function useArchivedResults(athlete: SelectedAthlete | null) {
+  return useQuery({
+    queryKey: ['archive', athlete?.id],
+    queryFn: () => archiveResults(athlete!.id),
+    enabled: !!athlete,
+    staleTime: Infinity,
+  });
+}
+
+export const useAthleteResults = archiveMode ? useArchivedResults : useLiveResults;
+
+function useLiveResults(athlete: SelectedAthlete | null) {
   const athleteId = athlete?.id ?? null;
 
   // Step 1: Check Convex cache (24hr TTL, cross-session persistence)

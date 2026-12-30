@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function AthleteSearch({ label, selected, onSelect, onClear, color }: Props) {
-  const { query, setQuery, results, isLoading } = useAthleteSearch();
+  const { query, setQuery, results, isLoading, isError, settled } = useAthleteSearch();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -83,7 +83,10 @@ export function AthleteSearch({ label, selected, onSelect, onClear, color }: Pro
         )}
       </div>
 
-      {open && results.length > 0 && (
+      {open && settled && query.length >= 2 && !isLoading && !results.length && (
+        <p role="status" className="text-sm mt-2">{isError ? 'Search failed. Please retry.' : 'No matching athletes in this dataset.'}</p>
+      )}
+      {open && settled && results.length > 0 && (
         <div className="absolute z-30 w-full mt-1 bg-bg-secondary border border-border rounded-lg shadow-xl overflow-hidden animate-scale-in">
           {results.slice(0, 8).map((athlete) => (
             <button

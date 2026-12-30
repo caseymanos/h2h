@@ -114,12 +114,6 @@ function makeKey(r: AthleteResult): RaceKey {
   return `${r.competitionId}|${r.discipline}|${dateStr}`;
 }
 
-/** Fallback key using only discipline + date (for cross-source matching) */
-function makeDateKey(r: AthleteResult): string {
-  const dateStr = r.date.split('T')[0];
-  return `${r.discipline}|${dateStr}`;
-}
-
 export function buildHeadToHead(
   resultsA: AthleteResult[],
   resultsB: AthleteResult[]
@@ -127,12 +121,10 @@ export function buildHeadToHead(
   const filteredA = filterResults(resultsA);
   const filteredB = filterResults(resultsB);
 
-  // Index athlete B by race key (primary) and discipline+date (fallback)
+  // Index athlete B by race key
   const indexB = new Map<RaceKey, AthleteResult>();
-  const indexBByDate = new Map<string, AthleteResult>();
   for (const r of filteredB) {
     indexB.set(makeKey(r), r);
-    indexBByDate.set(makeDateKey(r), r);
   }
 
   const matchups: Matchup[] = [];
@@ -143,8 +135,7 @@ export function buildHeadToHead(
 
   for (const a of filteredA) {
     const key = makeKey(a);
-    // Try exact match first, then fall back to discipline+date (handles scraped vs WA mismatches)
-    const b = indexB.get(key) ?? indexBByDate.get(makeDateKey(a));
+    const b = indexB.get(key);
     if (!b) continue;
 
     const placeA = a.place || 999;
